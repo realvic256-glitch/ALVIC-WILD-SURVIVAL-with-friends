@@ -606,12 +606,9 @@ function drawMenu() {
   ctx.textAlign = "center";
   if (state === "start") {
     title("ALVIC: WILD SURVIVAL", 90, 42, "#f5c542");
-    const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-    const tips = touch
-      ? ["Joystick: walk, run and jump", "Buttons: fight, eat and craft", "Free your friends and reach the camp"]
-      : ["Move: arrows   Jump: Space   Run: Shift", "Knife J   Spear K   Bow L   Gun G   Dodge I",
-         "Eat E   Craft F   Torch T   Pause P   Mute M", "Free your friends and reach the camp"];
-    tips.forEach((t, i) => title(t, 180 + i * 55, touch ? 28 : 21));
+    ["Move: arrows   Jump/swim: Space   Run: Shift", "Knife J   Spear K   Bow L   Gun G (Alvic)   Dodge I",
+     "Eat E   Craft arrows F (wood + stone)   Torch T (2 wood)", "Pause P   Mute M", "Free your friends and reach the camp"]
+      .forEach((t, i) => title(t, 170 + i * 42, 19));
     title("Press any key or tap to start", 430, 22, "#f5c542");
   } else {
     title("Choose a level", 90, 32, "#f5c542");
@@ -689,9 +686,7 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keyup", e => keys[e.code] = false);
 canvas.addEventListener("pointerdown", e => {
-  const r = canvas.getBoundingClientRect();
-  const width = Math.min(r.width, r.height * 1.8); // picture is 900 x 500
-  const box = { left: r.left + (r.width - width) / 2, width };
+  const box = canvas.getBoundingClientRect();
   if (state === "pick") press("Digit" + (Math.floor((e.clientX - box.left) / box.width * 7) + 1));
   else if (state === "start") press("Enter");
   else if (state === "levels") press("Digit" + (Math.floor((e.clientX - box.left) / box.width * 4) + 1));
@@ -699,56 +694,22 @@ canvas.addEventListener("pointerdown", e => {
   else if (state !== "play") press("KeyR");
 });
 document.querySelectorAll("#mobileControls button").forEach(b => {
-  const code = b.dataset.key;
-  b.addEventListener("pointerdown", e => { e.preventDefault(); press(code); });
-  ["pointerup", "pointercancel", "pointerleave"].forEach(t => b.addEventListener(t, () => keys[code] = false));
-  b.addEventListener("contextmenu", e => e.preventDefault());
+  const code=b.dataset.key, hold=code==="Space"||code==="ShiftLeft"; let held=false;
+  const release=()=>{if(hold)keys[code]=false;held=false;b.classList.remove("pressed")};
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add("pressed");if(hold){if(!held)press(code);held=true;keys[code]=true}else press(code)});
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>b.addEventListener(t,release));b.addEventListener("contextmenu",e=>e.preventDefault());
 });
+// Joystick controls movement while remaining in the separate control dock.
+const joystick=document.getElementById("moveJoystick"),knob=document.getElementById("joystickKnob");
+if(joystick&&knob){let activePointer=null;function resetStick(){activePointer=null;keys.ArrowLeft=false;keys.ArrowRight=false;knob.style.transform="translate(0px,0px)"}function moveStick(e){const r=joystick.getBoundingClientRect(),max=r.width*.29;let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;const d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}knob.style.transform=`translate(${dx}px,${dy}px)`;keys.ArrowLeft=dx/max<-.22;keys.ArrowRight=dx/max>.22}joystick.addEventListener("pointerdown",e=>{e.preventDefault();activePointer=e.pointerId;joystick.setPointerCapture(e.pointerId);moveStick(e)});joystick.addEventListener("pointermove",e=>{if(e.pointerId===activePointer){e.preventDefault();moveStick(e)}});["pointerup","pointercancel","lostpointercapture"].forEach(t=>joystick.addEventListener(t,e=>{if(e.pointerId===activePointer)resetStick()}));joystick.addEventListener("contextmenu",e=>e.preventDefault())}
 
 let last = performance.now(), lag = 0;
 function loop(now) {
   lag += Math.min(100, now - last); last = now;
   while (lag >= 1000 / 60) { update(); lag -= 1000 / 60; }
   draw();
-  if (document.body) document.body.classList.toggle("menu", state !== "play");
   requestAnimationFrame(loop);
 }
 load(0);
 state = "start";
 requestAnimationFrame(loop);
-
-// ---- phones: full screen + landscape ----
-document.addEventListener("click", () => {
-  if (typeof matchMedia !== "function" || !matchMedia("(pointer: coarse)").matches) return;
-  const root = document.documentElement;
-  if (document.fullscreenElement || !root.requestFullscreen) return;
-  root.requestFullscreen()
-    .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"))
-    .catch(() => {}); // some phones refuse; the rotate message covers them
-});
-
-// ---- joystick: push to walk, push to the edge to run, push up to jump ----
-const stick = document.getElementById("stick"), knob = document.getElementById("knob");
-if (knob) {
-  let finger = null;
-  const set = (x, y) => {
-    const d = Math.hypot(x, y), k = d > 45 ? 45 / d : 1;
-    knob.style.transform = `translate(${x * k}px, ${y * k}px)`;
-    keys.ArrowLeft = x < -12;
-    keys.ArrowRight = x > 12;
-    keys.ShiftLeft = Math.abs(x) > 40;
-    keys.ArrowUp = y < -30;
-  };
-  const move = e => {
-    if (e.pointerId !== finger) return;
-    const r = stick.getBoundingClientRect();
-    set(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
-  };
-  stick.addEventListener("pointerdown", e => {
-    e.preventDefault(); finger = e.pointerId; stick.setPointerCapture(finger); move(e);
-  });
-  stick.addEventListener("pointermove", move);
-  ["pointerup", "pointercancel"].forEach(t => stick.addEventListener(t, e => {
-    if (e.pointerId === finger) { finger = null; set(0, 0); }
-  }));
-}

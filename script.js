@@ -686,73 +686,21 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keyup", e => keys[e.code] = false);
 canvas.addEventListener("pointerdown", e => {
-  const box = canvas.getBoundingClientRect();
+  const r = canvas.getBoundingClientRect();
+  const width = Math.min(r.width, r.height * 1.8); // picture is 900 x 500
+  const box = { left: r.left + (r.width - width) / 2, width };
   if (state === "pick") press("Digit" + (Math.floor((e.clientX - box.left) / box.width * 7) + 1));
   else if (state === "start") press("Enter");
   else if (state === "levels") press("Digit" + (Math.floor((e.clientX - box.left) / box.width * 4) + 1));
   else if (state === "paused") press("KeyP");
   else if (state !== "play") press("KeyR");
 });
-// Hold-to-use touch buttons for jump, run and game actions.
 document.querySelectorAll("#mobileControls button").forEach(b => {
   const code = b.dataset.key;
-  let held = false;
-  const release = () => {
-    if (code === "Space" || code === "ShiftLeft") keys[code] = false;
-    held = false;
-    b.classList.remove("pressed");
-  };
-  b.addEventListener("pointerdown", e => {
-    e.preventDefault();
-    if (b.setPointerCapture) b.setPointerCapture(e.pointerId);
-    b.classList.add("pressed");
-    if (code === "Space" || code === "ShiftLeft") {
-      if (!held) press(code);
-      held = true;
-      keys[code] = true;
-    } else press(code);
-  });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => b.addEventListener(t, release));
+  b.addEventListener("pointerdown", e => { e.preventDefault(); press(code); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(t => b.addEventListener(t, () => keys[code] = false));
   b.addEventListener("contextmenu", e => e.preventDefault());
 });
-
-// Analogue joystick: horizontal movement and upward tilt for jump/swim.
-const joystick = document.getElementById("moveJoystick");
-const knob = document.getElementById("joystickKnob");
-if (joystick && knob) {
-  let joystickPointer = null;
-  const deadZone = 0.24;
-  function resetJoystick() {
-    joystickPointer = null;
-    keys.ArrowLeft = false; keys.ArrowRight = false; keys.Space = false;
-    knob.style.transform = "translate(0px, 0px)";
-    joystick.classList.remove("active");
-  }
-  function updateJoystick(e) {
-    const r = joystick.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const max = r.width * 0.32;
-    let dx = e.clientX - cx, dy = e.clientY - cy;
-    const distance = Math.hypot(dx, dy);
-    if (distance > max) { dx = dx / distance * max; dy = dy / distance * max; }
-    const nx = dx / max, ny = dy / max;
-    knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    keys.ArrowLeft = nx < -deadZone;
-    keys.ArrowRight = nx > deadZone;
-    keys.Space = ny < -0.62;
-  }
-  joystick.addEventListener("pointerdown", e => {
-    e.preventDefault(); joystickPointer = e.pointerId;
-    joystick.setPointerCapture(e.pointerId); joystick.classList.add("active"); updateJoystick(e);
-  });
-  joystick.addEventListener("pointermove", e => {
-    if (e.pointerId === joystickPointer) { e.preventDefault(); updateJoystick(e); }
-  });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => joystick.addEventListener(type, e => {
-    if (e.pointerId === joystickPointer) resetJoystick();
-  }));
-  joystick.addEventListener("contextmenu", e => e.preventDefault());
-}
 
 let last = performance.now(), lag = 0;
 function loop(now) {
@@ -764,3 +712,39 @@ function loop(now) {
 load(0);
 state = "start";
 requestAnimationFrame(loop);
+
+// ---- phones: full screen + landscape ----
+document.addEventListener("click", () => {
+  if (typeof matchMedia !== "function" || !matchMedia("(pointer: coarse)").matches) return;
+  const root = document.documentElement;
+  if (document.fullscreenElement || !root.requestFullscreen) return;
+  root.requestFullscreen()
+    .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"))
+    .catch(() => {}); // some phones refuse; the rotate message covers them
+});
+
+// ---- joystick: push to walk, push to the edge to run, push up to jump ----
+const stick = document.getElementById("stick"), knob = document.getElementById("knob");
+if (knob) {
+  let finger = null;
+  const set = (x, y) => {
+    const d = Math.hypot(x, y), k = d > 45 ? 45 / d : 1;
+    knob.style.transform = `translate(${x * k}px, ${y * k}px)`;
+    keys.ArrowLeft = x < -12;
+    keys.ArrowRight = x > 12;
+    keys.ShiftLeft = Math.abs(x) > 40;
+    keys.ArrowUp = y < -30;
+  };
+  const move = e => {
+    if (e.pointerId !== finger) return;
+    const r = stick.getBoundingClientRect();
+    set(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+  };
+  stick.addEventListener("pointerdown", e => {
+    e.preventDefault(); finger = e.pointerId; stick.setPointerCapture(finger); move(e);
+  });
+  stick.addEventListener("pointermove", move);
+  ["pointerup", "pointercancel"].forEach(t => stick.addEventListener(t, e => {
+    if (e.pointerId === finger) { finger = null; set(0, 0); }
+  }));
+}

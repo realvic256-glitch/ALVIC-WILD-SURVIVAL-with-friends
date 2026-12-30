@@ -1,0 +1,144 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: dark;
+  --gold: #f5c542;
+  --panel: rgba(12, 22, 27, .88);
+}
+
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: #101820;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  overscroll-behavior: none;
+}
+.game-container {
+  width: min(95%, 950px);
+  margin: 24px auto;
+}
+.game-heading h1 {
+  margin: 0 0 6px;
+  color: var(--gold);
+  font-size: clamp(23px, 4vw, 38px);
+  letter-spacing: 3px;
+}
+.subtitle { margin: 0 0 14px; color: #b8c4ce; }
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 900px;
+  margin: 0 auto;
+  background: linear-gradient(#78c8ed, #e5f5ff);
+  border: 4px solid var(--gold);
+  border-radius: 10px;
+  touch-action: none;
+}
+.controls { margin: 12px auto 0; color: #f5c542; font-size: 12px; line-height: 1.5; }
+
+#mobileControls {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 900px;
+  margin: 10px auto 0;
+  padding: 8px;
+}
+.control-group { display: flex; align-items: center; gap: 7px; }
+#mobileControls button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid rgba(255,255,255,.42);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #30485a, #172733);
+  color: #fff;
+  box-shadow: 0 3px 0 #080e13, inset 0 1px rgba(255,255,255,.12);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#mobileControls button:active,
+#mobileControls button.pressed {
+  transform: translateY(2px);
+  background: #b94a36;
+  box-shadow: 0 1px 0 #080e13;
+}
+#mobileControls button[hidden] { display: none !important; }
+
+@media (pointer: coarse), (max-width: 760px) {
+  #mobileControls { display: flex; }
+}
+
+/* Landscape phones: use the screen for the game and keep controls at the bottom. */
+@media (orientation: landscape) and (max-height: 600px) {
+  body { width: 100%; height: 100dvh; overflow: hidden; }
+  .game-container {
+    width: 100%; height: 100dvh; margin: 0; padding: 4px 8px 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    gap: 2px;
+  }
+  .game-heading { display: none; }
+  #gameCanvas {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 72px);
+    border-width: 2px;
+    border-radius: 7px;
+    flex: 1 1 auto;
+    min-height: 0;
+    object-fit: contain;
+  }
+  #mobileControls {
+    display: flex;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 3px 4px max(3px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .control-group { gap: clamp(4px, 1vw, 10px); }
+  #mobileControls button {
+    width: clamp(38px, 8.5vh, 54px);
+    height: clamp(38px, 8.5vh, 54px);
+    border-radius: 12px;
+    font-size: clamp(18px, 4.2vh, 25px);
+  }
+  .controls { display: none; }
+}
+
+@media (orientation: portrait) and (max-width: 760px) {
+  .game-container { width: 100%; margin: 0 auto; padding: 10px 6px; }
+  .game-heading h1 { font-size: 22px; letter-spacing: 1px; }
+  #mobileControls { flex-wrap: wrap; justify-content: center; }
+  .control-group { justify-content: center; flex-wrap: wrap; }
+  #mobileControls button { width: 46px; height: 46px; }
+}
+
+
+/* Analogue-style virtual joystick */
+.joystick { width: clamp(104px, 17vh, 132px); height: clamp(104px, 17vh, 132px); display: grid; place-items: center; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+.joystick-ring { width: 100%; height: 100%; border: 2px solid rgba(255,255,255,.48); border-radius: 50%; background: radial-gradient(circle at 35% 28%, rgba(105,137,151,.72), rgba(17,31,42,.92) 72%); box-shadow: inset 0 4px 14px rgba(0,0,0,.4), 0 4px 0 #080e13; display: grid; place-items: center; }
+.joystick-knob { width: 43%; height: 43%; border: 2px solid rgba(255,255,255,.7); border-radius: 50%; background: linear-gradient(145deg, #e8f0f3, #78909c); box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 2px 4px rgba(255,255,255,.65); transform: translate(0, 0); pointer-events: none; }
+.joystick-hint { position: absolute; bottom: -14px; color: rgba(255,255,255,.72); font-size: 9px; font-weight: 800; letter-spacing: 1.5px; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .joystick { width: clamp(88px, 17vh, 112px); height: clamp(88px, 17vh, 112px); }
+  #mobileControls { align-items: center; }
+  .control-group.actions { flex-wrap: nowrap; justify-content: flex-end; }
+  #mobileControls button { width: clamp(36px, 7.5vh, 48px); height: clamp(36px, 7.5vh, 48px); }
+}
+@media (orientation: portrait) and (max-width: 760px) { .joystick { width: 112px; height: 112px; } }

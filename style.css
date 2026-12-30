@@ -140,3 +140,24 @@ canvas {
 @media (pointer: coarse) and (orientation: landscape) {
     #stick { margin: 0 0 8px 12px; background: rgba(0,0,0,0.3); }
 }
+
+/* sideways phone: joystick in a left column, game in the middle, buttons in a right column */
+@media (pointer: coarse) and (orientation: landscape) {
+    canvas { width: calc(100vw - 290px); margin: 0 140px 0 150px; }
+    #mobileControls { top: 0; padding: 4px 6px; align-items: center; }
+    #stick { margin: 0; align-self: flex-end; margin-bottom: 20px; }
+    #mobileControls .attacks {
+        display: grid; grid-template-columns: repeat(2, 62px); gap: 5px; max-width: none;
+    }
+    #mobileControls .attacks button, #mobileControls .attacks .jump {
+        min-width: 0; min-height: 0; height: calc((100dvh - 40px) / 5); max-height: 58px;
+        padding: 0; opacity: 1;
+    }
+}
+
+/* menus, pause and end screens: no buttons on top */
+body.menu #mobileControls { visibility: hidden; }
+
+@media (pointer: coarse) and (orientation: landscape) {
+    body.menu canvas { width: 100vw; margin: 0; }
+}

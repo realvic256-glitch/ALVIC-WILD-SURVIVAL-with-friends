@@ -606,9 +606,12 @@ function drawMenu() {
   ctx.textAlign = "center";
   if (state === "start") {
     title("ALVIC: WILD SURVIVAL", 90, 42, "#f5c542");
-    ["Move: arrows   Jump/swim: Space   Run: Shift", "Knife J   Spear K   Bow L   Gun G (Alvic)   Dodge I",
-     "Eat E   Craft arrows F (wood + stone)   Torch T (2 wood)", "Pause P   Mute M", "Free your friends and reach the camp"]
-      .forEach((t, i) => title(t, 170 + i * 42, 19));
+    const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    const tips = touch
+      ? ["Joystick: walk, run and jump", "Buttons: fight, eat and craft", "Free your friends and reach the camp"]
+      : ["Move: arrows   Jump: Space   Run: Shift", "Knife J   Spear K   Bow L   Gun G   Dodge I",
+         "Eat E   Craft F   Torch T   Pause P   Mute M", "Free your friends and reach the camp"];
+    tips.forEach((t, i) => title(t, 180 + i * 55, touch ? 28 : 21));
     title("Press any key or tap to start", 430, 22, "#f5c542");
   } else {
     title("Choose a level", 90, 32, "#f5c542");
@@ -707,6 +710,7 @@ function loop(now) {
   lag += Math.min(100, now - last); last = now;
   while (lag >= 1000 / 60) { update(); lag -= 1000 / 60; }
   draw();
+  if (document.body) document.body.classList.toggle("menu", state !== "play");
   requestAnimationFrame(loop);
 }
 load(0);
